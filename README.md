@@ -119,6 +119,26 @@ Revert `primary_machine_type` (and `secondary_machine_type` / `read_pools` if de
 
 ---
 
+## Validation Summary
+
+Validated on **December 16, 2026** with **Terraform `v1.17.3`** and **`hashicorp/google v8.12.0`** using this stack as committed (no changes to `.tf` files):
+
+### Offline & Mock Checks
+- `terraform fmt -check -diff` across all `.tf` files and the 5 `environments/*.tfvars.example` templates: passed (0 diffs).
+- `terraform init -backend=false` and `terraform validate`: valid (0 errors, 0 warnings).
+- `terraform test` (with `mock_provider "google" {}`): **11/11** validation tests passed (including rejecting `c4a-highmem-2` without `-lssd`, `c4a-highmem-1` in `prod`, `ZONAL` in `prod`, unsupported C4A regions, CMEK without a secondary key, invalid read-pool shapes, and `> 20` total read-pool nodes), plus **5/5** environment `.tfvars.example` smoke plans passed.
+
+### Live Sandbox Test (`n2-highmem-2` → `c4a-highmem-2-lssd`)
+- **Topology:** Single-region `us-central1`, `ZONAL` (1-node) primary instance, PSC enabled, `POSTGRES_18`, `deletion_protection = false`, no read pools or DR secondary.
+- **Baseline create:** `Plan: 2 to add, 0 to change, 0 to destroy.` Cluster created in 1.6s (12s reported by Terraform); `n2-highmem-2` primary reached `READY` in 6m 29s (6m 33s reported by Terraform).
+- **Upgrade plan:** Changing only `primary_machine_type` from `"n2-highmem-2"` to `"c4a-highmem-2-lssd"` produced strictly an in-place update (`Plan: 0 to add, 1 to change, 0 to destroy.`; cluster `no-op`).
+- **Upgrade apply & API audit log:** Completed with zero errors in **12m 42s** (empty `ZONAL` instance; `REGIONAL` HA and active workloads with cache pre-warming can still exceed 15 minutes). Cloud Audit Logs confirmed a call to `google.cloud.alloydb.v1.AlloyDBAdmin.UpdateInstance` sending both `machine_type: "c4a-highmem-2-lssd"` and `cpu_count: 2` with `update_mask.paths = ["machine_config"]` and no `update_policy` / `FORCE_APPLY`.
+- **In-place verification & drift:** Cluster UID, instance UID, `createTime`, PSC DNS name, and PSC service attachment link all remained unchanged. A follow-up `terraform plan` reported `No changes. Your infrastructure matches the configuration.`
+
+> **Scope note:** Not exercised in the live sandbox run above: cross-region DR secondary (`us-east4`), read-pool series swaps, PSA networking, CMEK, `REGIONAL` (HA) cutover timing under active load, and client connection-pool retry behavior. Validate those in your own non-production environments before promoting to `prod`.
+
+---
+
 ## Public References
 
 - Choose an AlloyDB machine type: https://docs.cloud.google.com/alloydb/docs/choose-machine-type
