@@ -1,0 +1,19 @@
+# Copy to dev.tfvars and replace placeholders before running.
+# Do NOT commit real secrets or project-specific sensitive values.
+
+project_id                = "REPLACE_WITH_DEV_PROJECT_ID"
+environment               = "dev"
+primary_region            = "us-central1"
+primary_cluster_id        = "app-db-dev"
+primary_instance_id       = "app-db-dev-primary"
+primary_availability_type = "ZONAL" # Use "REGIONAL" if testing HA failover in dev
+deletion_protection       = false
+
+# PSA networking (set psc_enabled = true and psc_allowed_consumer_projects if using PSC)
+network_id = "projects/REPLACE_WITH_DEV_PROJECT_NUMBER/global/networks/REPLACE_WITH_VPC"
+
+# Migration target (was: "n2-highmem-2"; rollback by reverting to "n2-highmem-2")
+# Note: c4a-highmem-2 is invalid in AlloyDB; use c4a-highmem-2-lssd.
+primary_machine_type = "c4a-highmem-2-lssd"
+
+enable_secondary = false

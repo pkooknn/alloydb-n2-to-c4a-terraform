@@ -1,0 +1,16 @@
+# Copy to uat.tfvars and replace placeholders before running.
+
+project_id                = "REPLACE_WITH_UAT_PROJECT_ID"
+environment               = "uat"
+primary_region            = "us-central1"
+primary_cluster_id        = "app-db-uat"
+primary_instance_id       = "app-db-uat-primary"
+primary_availability_type = "REGIONAL"
+deletion_protection       = true
+
+network_id = "projects/REPLACE_WITH_UAT_PROJECT_NUMBER/global/networks/REPLACE_WITH_VPC"
+
+# Migration target (was: "n2-highmem-2")
+primary_machine_type = "c4a-highmem-2-lssd"
+
+enable_secondary = false

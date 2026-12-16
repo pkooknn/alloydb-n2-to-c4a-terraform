@@ -1,0 +1,53 @@
+# Copy to prod.tfvars and replace placeholders before running.
+#
+# Recommended staged production rollout (primary in us-central1, DR in us-east4):
+#   Step 1: Keep primary_machine_type = "n2-highmem-2" and set
+#           secondary_machine_type    = "c4a-highmem-2-lssd".
+#           Run plan/apply and confirm DR replication stays STREAMING with low lag.
+#   Step 2: Set primary_machine_type  = "c4a-highmem-2-lssd" during an off-peak
+#           30-60 min change window (expect ~15+ min apply, <1s cutover drop).
+#   Rollback: Revert primary_machine_type (and secondary_machine_type if needed)
+#             to "n2-highmem-2" and apply in place.
+
+project_id                = "REPLACE_WITH_PROD_PROJECT_ID"
+environment               = "prod"
+primary_region            = "us-central1"
+primary_cluster_id        = "app-db-prod"
+primary_instance_id       = "app-db-prod-primary"
+primary_availability_type = "REGIONAL"
+deletion_protection       = true
+
+network_id = "projects/REPLACE_WITH_PROD_PROJECT_NUMBER/global/networks/REPLACE_WITH_VPC"
+
+# Optional CMEK (if set on primary, secondary_kms_key_name is also required)
+# primary_kms_key_name   = "projects/PROJECT/locations/us-central1/keyRings/RING/cryptoKeys/KEY"
+# secondary_kms_key_name = "projects/PROJECT/locations/us-east4/keyRings/RING/cryptoKeys/KEY"
+
+# Step 1 (DR first): leave primary on N2, move DR secondary to C4A
+primary_machine_type   = "n2-highmem-2"
+secondary_machine_type = "c4a-highmem-2-lssd"
+
+# Step 2 (final symmetric C4A state): uncomment below and remove Step 1 lines above
+# primary_machine_type   = "c4a-highmem-2-lssd"
+# secondary_machine_type = "c4a-highmem-2-lssd"
+
+enable_secondary            = true
+secondary_region            = "us-east4"
+secondary_cluster_id        = "app-db-prod-dr"
+secondary_instance_id       = "app-db-prod-dr-secondary"
+secondary_availability_type = "REGIONAL"
+
+# Optional read pool(s) — uncomment and match existing config if present
+# read_pools = {
+#   "app-db-prod-read" = {
+#     node_count   = 2
+#     machine_type = "c4a-highmem-2-lssd"
+#   }
+# }
+
+maintenance_window = {
+  day   = "SUNDAY"
+  hours = 4 # UTC (04:00-05:00 start window)
+}
+
+continuous_backup_recovery_window_days = 14

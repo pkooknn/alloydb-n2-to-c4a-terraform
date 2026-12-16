@@ -1,0 +1,85 @@
+# ==============================================================================
+# Reference Snippets for Updating EXISTING Terraform-Managed AlloyDB Instances
+# ==============================================================================
+# Do NOT run this file directly (it has the .tf.example suffix).
+# Copy the matching pattern into your existing repository.
+#
+# Prerequisite: hashicorp/google >= 6.41.0 (machine_type was added in v6.31.0).
+# If using terraform-google-modules/alloy-db/google, use a version released on
+# or after May 29, 2025 (requires TPG > 6.36; latest v9.0.2).
+
+# ------------------------------------------------------------------------------
+# Option A: Direct `google_alloydb_instance` resource (minimal in-place diff)
+# ------------------------------------------------------------------------------
+# Always set BOTH `machine_type` and matching `cpu_count`. Because the provider
+# sends `updateMask=machineConfig` (the full block) and `cpu_count` is
+# Optional+Computed, omitting or forgetting to update `cpu_count` during future
+# scaling (e.g., 2 -> 4 vCPUs) causes a stale cpu_count mismatch error.
+
+# BEFORE (N2):
+#   machine_config {
+#     cpu_count    = 2
+#     machine_type = "n2-highmem-2" # may have been omitted previously
+#   }
+#
+# AFTER (C4A):
+#   machine_config {
+#     cpu_count    = 2
+#     machine_type = "c4a-highmem-2-lssd"
+#   }
+
+# Expected `terraform plan` header (MUST show `~`, NEVER `-/+`):
+#   ~ resource "google_alloydb_instance" "primary" {
+#       ~ machine_config {
+#           ~ machine_type = "n2-highmem-2" -> "c4a-highmem-2-lssd"
+#             # (1 unchanged attribute hidden: cpu_count = 2)
+#         }
+#     }
+#   Plan: 0 to add, 1 to change, 0 to destroy.
+
+# ------------------------------------------------------------------------------
+# Option B: Official `terraform-google-modules/alloy-db/google` module
+# ------------------------------------------------------------------------------
+# primary_instance = {
+#   instance_id       = "app-db-prod-primary"
+#   instance_type     = "PRIMARY"
+#   machine_cpu_count = 2
+#   machine_type      = "c4a-highmem-2-lssd"
+# }
+#
+# read_pool_instance = [
+#   {
+#     instance_id       = "app-db-prod-read"
+#     node_count        = 2
+#     machine_cpu_count = 2
+#     machine_type      = "c4a-highmem-2-lssd"
+#   }
+# ]
+
+# ------------------------------------------------------------------------------
+# Option C: Import an existing instance into Terraform (Terraform >= 1.5)
+# ------------------------------------------------------------------------------
+# Note: Only import if the resource is not already managed in Terraform state.
+# Run `terraform plan` after adding import blocks and confirm `0 to destroy`
+# and no unintended diffs (flags, labels, networking, backup settings) before
+# changing `machine_type`.
+
+# import {
+#   to = google_alloydb_cluster.primary
+#   id = "projects/PROJECT_ID/locations/us-central1/clusters/CLUSTER_ID"
+# }
+#
+# import {
+#   to = google_alloydb_instance.primary
+#   id = "projects/PROJECT_ID/locations/us-central1/clusters/CLUSTER_ID/instances/INSTANCE_ID"
+# }
+#
+# import {
+#   to = google_alloydb_cluster.secondary[0]
+#   id = "projects/PROJECT_ID/locations/us-east4/clusters/DR_CLUSTER_ID"
+# }
+#
+# import {
+#   to = google_alloydb_instance.secondary[0]
+#   id = "projects/PROJECT_ID/locations/us-east4/clusters/DR_CLUSTER_ID/instances/DR_INSTANCE_ID"
+# }

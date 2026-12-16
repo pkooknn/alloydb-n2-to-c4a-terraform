@@ -1,0 +1,29 @@
+# Copy to stage.tfvars and replace placeholders before running.
+
+project_id                = "REPLACE_WITH_STAGE_PROJECT_ID"
+environment               = "stage"
+primary_region            = "us-central1"
+primary_cluster_id        = "app-db-stage"
+primary_instance_id       = "app-db-stage-primary"
+primary_availability_type = "REGIONAL"
+deletion_protection       = true
+
+network_id = "projects/REPLACE_WITH_STAGE_PROJECT_NUMBER/global/networks/REPLACE_WITH_VPC"
+
+# Migration target (was: "n2-highmem-2")
+primary_machine_type = "c4a-highmem-2-lssd"
+
+# Optional: add a separate C4A read pool for zero-downtime read benchmarking
+# before switching an existing N2 read pool.
+# read_pools = {
+#   "app-db-stage-read" = {
+#     node_count   = 2
+#     machine_type = "n2-highmem-2"
+#   }
+#   "app-db-stage-read-c4a" = {
+#     node_count   = 1
+#     machine_type = "c4a-highmem-2-lssd"
+#   }
+# }
+
+enable_secondary = false
